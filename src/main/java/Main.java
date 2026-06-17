@@ -15,7 +15,8 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
-                java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(path).normalize();
+                String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
+                java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
                 if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
                     System.setProperty("user.dir", newPath.toString());
                 } else {
