@@ -16,6 +16,7 @@ public class Main {
             String outputFile = null;
             String errorFile = null;
             boolean appendOutput = false;
+            boolean appendError = false;
             for (int i = 0; i < argsList.size() - 1; ) {
                 if (argsList.get(i).equals(">") || argsList.get(i).equals("1>")) {
                     outputFile = argsList.get(i + 1);
@@ -31,6 +32,12 @@ public class Main {
                     errorFile = argsList.get(i + 1);
                     argsList.remove(i);
                     argsList.remove(i);
+                    appendError = false;
+                } else if (argsList.get(i).equals("2>>")) {
+                    errorFile = argsList.get(i + 1);
+                    argsList.remove(i);
+                    argsList.remove(i);
+                    appendError = true;
                 } else {
                     i++;
                 }
@@ -51,7 +58,7 @@ public class Main {
             java.io.PrintStream err = System.err;
             if (errorFile != null) {
                 try {
-                    err = new java.io.PrintStream(new java.io.FileOutputStream(errorFile));
+                    err = new java.io.PrintStream(new java.io.FileOutputStream(errorFile, appendError));
                 } catch (Exception e) {
                     System.out.println("bash: " + errorFile + ": No such file or directory");
                     if (out != System.out) out.close();
@@ -106,7 +113,11 @@ public class Main {
                                 }
                             }
                             if (errorFile != null) {
-                                pb.redirectError(new File(errorFile));
+                                if (appendError) {
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                                } else {
+                                    pb.redirectError(new File(errorFile));
+                                }
                             }
                             Process process = pb.start();
                             if (outputFile == null) {
