@@ -11,9 +11,11 @@ public class Main {
                 System.out.println(command.substring(5));
             } else if (command.equals("exit")) {
                 break;
+            } else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (command.startsWith("type ")) {
                 String cmd = command.substring(5);
-                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")) {
+                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("type")) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
                     String exePath = getPath(cmd);
