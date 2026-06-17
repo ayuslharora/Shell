@@ -70,15 +70,19 @@ public class Main {
         java.util.List<String> args = new java.util.ArrayList<>();
         StringBuilder currentArg = new StringBuilder();
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
         boolean inArg = false;
         
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
             
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 inArg = true;
-            } else if ((c == ' ' || c == '\t') && !inSingleQuotes) {
+            } else if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                inArg = true;
+            } else if ((c == ' ' || c == '\t') && !inSingleQuotes && !inDoubleQuotes) {
                 if (inArg) {
                     args.add(currentArg.toString());
                     currentArg.setLength(0);
