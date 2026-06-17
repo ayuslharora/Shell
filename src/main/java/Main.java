@@ -16,26 +16,43 @@ public class Main {
                 if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
-                    String path = System.getenv("PATH");
-                    boolean found = false;
-                    if (path != null) {
-                        for (String dir : path.split(File.pathSeparator, -1)) {
-                            File file = dir.isEmpty() ? new File(cmd) : new File(dir, cmd);
-                            if (file.exists() && file.isFile() && file.canExecute()) {
-                                System.out.println(cmd + " is " + file.getPath());
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) {
+                    String exePath = getPath(cmd);
+                    if (exePath != null) {
+                        System.out.println(cmd + " is " + exePath);
+                    } else {
                         System.out.println(cmd + ": not found");
                     }
                 }
             } else {
-                System.out.println(command + ": command not found");
+                String[] parts = command.split(" ");
+                String exePath = getPath(parts[0]);
+                if (exePath != null) {
+                    try {
+                        Process process = new ProcessBuilder(parts).start();
+                        process.getInputStream().transferTo(System.out);
+                        process.getErrorStream().transferTo(System.err);
+                        process.waitFor();
+                    } catch (Exception e) {
+                        System.out.println(command + ": command not found");
+                    }
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
             System.out.print("$ ");
         }
+    }
+
+    private static String getPath(String cmd) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            for (String dir : pathEnv.split(File.pathSeparator, -1)) {
+                File file = dir.isEmpty() ? new File(cmd) : new File(dir, cmd);
+                if (file.exists() && file.isFile() && file.canExecute()) {
+                    return file.getPath();
+                }
+            }
+        }
+        return null;
     }
 }
