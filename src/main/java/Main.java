@@ -14,12 +14,18 @@ public class Main {
             }
 
             String outputFile = null;
-            for (int i = 0; i < argsList.size() - 1; i++) {
+            String errorFile = null;
+            for (int i = 0; i < argsList.size() - 1; ) {
                 if (argsList.get(i).equals(">") || argsList.get(i).equals("1>")) {
                     outputFile = argsList.get(i + 1);
                     argsList.remove(i);
                     argsList.remove(i);
-                    break;
+                } else if (argsList.get(i).equals("2>")) {
+                    errorFile = argsList.get(i + 1);
+                    argsList.remove(i);
+                    argsList.remove(i);
+                } else {
+                    i++;
                 }
             }
 
@@ -30,6 +36,18 @@ public class Main {
                     out = new java.io.PrintStream(new java.io.FileOutputStream(outputFile));
                 } catch (Exception e) {
                     System.out.println("bash: " + outputFile + ": No such file or directory");
+                    System.out.print("$ ");
+                    continue;
+                }
+            }
+            
+            java.io.PrintStream err = System.err;
+            if (errorFile != null) {
+                try {
+                    err = new java.io.PrintStream(new java.io.FileOutputStream(errorFile));
+                } catch (Exception e) {
+                    System.out.println("bash: " + errorFile + ": No such file or directory");
+                    if (out != System.out) out.close();
                     System.out.print("$ ");
                     continue;
                 }
@@ -50,7 +68,7 @@ public class Main {
                         if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
                             System.setProperty("user.dir", newPath.toString());
                         } else {
-                            System.out.println("cd: " + path + ": No such file or directory");
+                            err.println("cd: " + path + ": No such file or directory");
                         }
                     }
                 } else if (cmd.equals("type")) {
@@ -63,7 +81,7 @@ public class Main {
                             if (exePath != null) {
                                 out.println(target + " is " + exePath);
                             } else {
-                                System.out.println(target + ": not found");
+                                err.println(target + ": not found");
                             }
                         }
                     }
@@ -76,22 +94,30 @@ public class Main {
                             if (outputFile != null) {
                                 pb.redirectOutput(new File(outputFile));
                             }
+                            if (errorFile != null) {
+                                pb.redirectError(new File(errorFile));
+                            }
                             Process process = pb.start();
                             if (outputFile == null) {
                                 process.getInputStream().transferTo(System.out);
                             }
-                            process.getErrorStream().transferTo(System.err);
+                            if (errorFile == null) {
+                                process.getErrorStream().transferTo(System.err);
+                            }
                             process.waitFor();
                         } catch (Exception e) {
-                            System.out.println(command + ": command not found");
+                            err.println(command + ": command not found");
                         }
                     } else {
-                        System.out.println(command + ": command not found");
+                        err.println(command + ": command not found");
                     }
                 }
             } finally {
                 if (out != System.out) {
                     out.close();
+                }
+                if (err != System.err) {
+                    err.close();
                 }
             }
             System.out.print("$ ");
