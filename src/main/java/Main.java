@@ -12,54 +12,87 @@ public class Main {
                 System.out.print("$ ");
                 continue;
             }
-            String cmd = argsList.get(0);
 
-            if (cmd.equals("echo")) {
-                System.out.println(String.join(" ", argsList.subList(1, argsList.size())));
-            } else if (cmd.equals("exit")) {
-                break;
-            } else if (cmd.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
-            } else if (cmd.equals("cd")) {
-                if (argsList.size() > 1) {
-                    String path = argsList.get(1);
-                    String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
-                    java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
-                    if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
-                        System.setProperty("user.dir", newPath.toString());
-                    } else {
-                        System.out.println("cd: " + path + ": No such file or directory");
-                    }
+            String outputFile = null;
+            for (int i = 0; i < argsList.size() - 1; i++) {
+                if (argsList.get(i).equals(">") || argsList.get(i).equals("1>")) {
+                    outputFile = argsList.get(i + 1);
+                    argsList.remove(i);
+                    argsList.remove(i);
+                    break;
                 }
-            } else if (cmd.equals("type")) {
-                if (argsList.size() > 1) {
-                    String target = argsList.get(1);
-                    if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type")) {
-                        System.out.println(target + " is a shell builtin");
-                    } else {
-                        String exePath = getPath(target);
-                        if (exePath != null) {
-                            System.out.println(target + " is " + exePath);
+            }
+
+            String cmd = argsList.get(0);
+            java.io.PrintStream out = System.out;
+            if (outputFile != null) {
+                try {
+                    out = new java.io.PrintStream(new java.io.FileOutputStream(outputFile));
+                } catch (Exception e) {
+                    System.out.println("bash: " + outputFile + ": No such file or directory");
+                    System.out.print("$ ");
+                    continue;
+                }
+            }
+
+            try {
+                if (cmd.equals("echo")) {
+                    out.println(String.join(" ", argsList.subList(1, argsList.size())));
+                } else if (cmd.equals("exit")) {
+                    break;
+                } else if (cmd.equals("pwd")) {
+                    out.println(System.getProperty("user.dir"));
+                } else if (cmd.equals("cd")) {
+                    if (argsList.size() > 1) {
+                        String path = argsList.get(1);
+                        String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
+                        java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
+                        if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
+                            System.setProperty("user.dir", newPath.toString());
                         } else {
-                            System.out.println(target + ": not found");
+                            System.out.println("cd: " + path + ": No such file or directory");
                         }
                     }
-                }
-            } else {
-                String exePath = getPath(cmd);
-                if (exePath != null) {
-                    try {
-                        ProcessBuilder pb = new ProcessBuilder(argsList);
-                        pb.directory(new File(System.getProperty("user.dir")));
-                        Process process = pb.start();
-                        process.getInputStream().transferTo(System.out);
-                        process.getErrorStream().transferTo(System.err);
-                        process.waitFor();
-                    } catch (Exception e) {
-                        System.out.println(command + ": command not found");
+                } else if (cmd.equals("type")) {
+                    if (argsList.size() > 1) {
+                        String target = argsList.get(1);
+                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type")) {
+                            out.println(target + " is a shell builtin");
+                        } else {
+                            String exePath = getPath(target);
+                            if (exePath != null) {
+                                out.println(target + " is " + exePath);
+                            } else {
+                                System.out.println(target + ": not found");
+                            }
+                        }
                     }
                 } else {
-                    System.out.println(command + ": command not found");
+                    String exePath = getPath(cmd);
+                    if (exePath != null) {
+                        try {
+                            argsList.set(0, exePath);
+                            ProcessBuilder pb = new ProcessBuilder(argsList);
+                            pb.directory(new File(System.getProperty("user.dir")));
+                            if (outputFile != null) {
+                                pb.redirectOutput(new File(outputFile));
+                            }
+                            Process process = pb.start();
+                            if (outputFile == null) {
+                                process.getInputStream().transferTo(System.out);
+                            }
+                            process.getErrorStream().transferTo(System.err);
+                            process.waitFor();
+                        } catch (Exception e) {
+                            System.out.println(command + ": command not found");
+                        }
+                    } else {
+                        System.out.println(command + ": command not found");
+                    }
+                }
+            } finally {
+                if (out != System.out) {
+                    out.close();
                 }
             }
             System.out.print("$ ");
