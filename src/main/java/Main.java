@@ -71,7 +71,6 @@ public class Main {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
                         try {
-                            argsList.set(0, exePath);
                             ProcessBuilder pb = new ProcessBuilder(argsList);
                             pb.directory(new File(System.getProperty("user.dir")));
                             if (outputFile != null) {
