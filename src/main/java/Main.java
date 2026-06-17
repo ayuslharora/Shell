@@ -15,9 +15,9 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
-                File dir = new File(path);
-                if (dir.exists() && dir.isDirectory()) {
-                    System.setProperty("user.dir", dir.getAbsolutePath());
+                java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(path).normalize();
+                if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
+                    System.setProperty("user.dir", newPath.toString());
                 } else {
                     System.out.println("cd: " + path + ": No such file or directory");
                 }
