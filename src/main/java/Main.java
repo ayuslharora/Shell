@@ -9,7 +9,7 @@ public class Main {
             if (command.equals("exit")) {
                 break;
             } else if (command.startsWith("type")) {
-                if (command.substring(5).equals("echo") || command.equals("type") || command.equals("exit")) {
+                if (command.equals("echo") || command.equals("type") || command.equals("exit")) {
                     System.out.println(command.substring(5) + " is a shell builtin");
                 } else {
                     System.out.println(command.substring(5) + ": not found");
