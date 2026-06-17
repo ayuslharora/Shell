@@ -15,11 +15,18 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+            boolean appendOutput = false;
             for (int i = 0; i < argsList.size() - 1; ) {
                 if (argsList.get(i).equals(">") || argsList.get(i).equals("1>")) {
                     outputFile = argsList.get(i + 1);
                     argsList.remove(i);
                     argsList.remove(i);
+                    appendOutput = false;
+                } else if (argsList.get(i).equals(">>") || argsList.get(i).equals("1>>")) {
+                    outputFile = argsList.get(i + 1);
+                    argsList.remove(i);
+                    argsList.remove(i);
+                    appendOutput = true;
                 } else if (argsList.get(i).equals("2>")) {
                     errorFile = argsList.get(i + 1);
                     argsList.remove(i);
@@ -33,7 +40,7 @@ public class Main {
             java.io.PrintStream out = System.out;
             if (outputFile != null) {
                 try {
-                    out = new java.io.PrintStream(new java.io.FileOutputStream(outputFile));
+                    out = new java.io.PrintStream(new java.io.FileOutputStream(outputFile, appendOutput));
                 } catch (Exception e) {
                     System.out.println("bash: " + outputFile + ": No such file or directory");
                     System.out.print("$ ");
@@ -92,7 +99,11 @@ public class Main {
                             ProcessBuilder pb = new ProcessBuilder(argsList);
                             pb.directory(new File(System.getProperty("user.dir")));
                             if (outputFile != null) {
-                                pb.redirectOutput(new File(outputFile));
+                                if (appendOutput) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                                } else {
+                                    pb.redirectOutput(new File(outputFile));
+                                }
                             }
                             if (errorFile != null) {
                                 pb.redirectError(new File(errorFile));
