@@ -7,39 +7,49 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         while (true) {
             String command = scanner.nextLine();
-            if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
-            } else if (command.equals("exit")) {
+            java.util.List<String> argsList = parseArguments(command);
+            if (argsList.isEmpty()) {
+                System.out.print("$ ");
+                continue;
+            }
+            String cmd = argsList.get(0);
+
+            if (cmd.equals("echo")) {
+                System.out.println(String.join(" ", argsList.subList(1, argsList.size())));
+            } else if (cmd.equals("exit")) {
                 break;
-            } else if (command.equals("pwd")) {
+            } else if (cmd.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
-            } else if (command.startsWith("cd ")) {
-                String path = command.substring(3);
-                String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
-                java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
-                if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
-                    System.setProperty("user.dir", newPath.toString());
-                } else {
-                    System.out.println("cd: " + path + ": No such file or directory");
-                }
-            } else if (command.startsWith("type ")) {
-                String cmd = command.substring(5);
-                if (cmd.equals("cd") || cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("type")) {
-                    System.out.println(cmd + " is a shell builtin");
-                } else {
-                    String exePath = getPath(cmd);
-                    if (exePath != null) {
-                        System.out.println(cmd + " is " + exePath);
+            } else if (cmd.equals("cd")) {
+                if (argsList.size() > 1) {
+                    String path = argsList.get(1);
+                    String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
+                    java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
+                    if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
+                        System.setProperty("user.dir", newPath.toString());
                     } else {
-                        System.out.println(cmd + ": not found");
+                        System.out.println("cd: " + path + ": No such file or directory");
+                    }
+                }
+            } else if (cmd.equals("type")) {
+                if (argsList.size() > 1) {
+                    String target = argsList.get(1);
+                    if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type")) {
+                        System.out.println(target + " is a shell builtin");
+                    } else {
+                        String exePath = getPath(target);
+                        if (exePath != null) {
+                            System.out.println(target + " is " + exePath);
+                        } else {
+                            System.out.println(target + ": not found");
+                        }
                     }
                 }
             } else {
-                String[] parts = command.split(" ");
-                String exePath = getPath(parts[0]);
+                String exePath = getPath(cmd);
                 if (exePath != null) {
                     try {
-                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        ProcessBuilder pb = new ProcessBuilder(argsList);
                         pb.directory(new File(System.getProperty("user.dir")));
                         Process process = pb.start();
                         process.getInputStream().transferTo(System.out);
@@ -54,6 +64,35 @@ public class Main {
             }
             System.out.print("$ ");
         }
+    }
+
+    private static java.util.List<String> parseArguments(String input) {
+        java.util.List<String> args = new java.util.ArrayList<>();
+        StringBuilder currentArg = new StringBuilder();
+        boolean inSingleQuotes = false;
+        boolean inArg = false;
+        
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                inArg = true;
+            } else if ((c == ' ' || c == '\t') && !inSingleQuotes) {
+                if (inArg) {
+                    args.add(currentArg.toString());
+                    currentArg.setLength(0);
+                    inArg = false;
+                }
+            } else {
+                currentArg.append(c);
+                inArg = true;
+            }
+        }
+        if (inArg) {
+            args.add(currentArg.toString());
+        }
+        return args;
     }
 
     private static String getPath(String cmd) {
