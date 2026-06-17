@@ -5,9 +5,9 @@ public class Main {
         System.out.print("$ ");
         Scanner scanner = new Scanner(System.in);
         while (true) {
-            System.out.print("$ ");
             String command = scanner.nextLine();
             System.out.println(command + ": command not found");
+            System.out.print("$ ");
         }
     }
 }
