@@ -13,9 +13,17 @@ public class Main {
                 break;
             } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
+            } else if (command.startsWith("cd ")) {
+                String path = command.substring(3);
+                File dir = new File(path);
+                if (dir.exists() && dir.isDirectory()) {
+                    System.setProperty("user.dir", dir.getAbsolutePath());
+                } else {
+                    System.out.println("cd: " + path + ": No such file or directory");
+                }
             } else if (command.startsWith("type ")) {
                 String cmd = command.substring(5);
-                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("type")) {
+                if (cmd.equals("cd") || cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("type")) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
                     String exePath = getPath(cmd);
@@ -30,7 +38,9 @@ public class Main {
                 String exePath = getPath(parts[0]);
                 if (exePath != null) {
                     try {
-                        Process process = new ProcessBuilder(parts).start();
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.directory(new File(System.getProperty("user.dir")));
+                        Process process = pb.start();
                         process.getInputStream().transferTo(System.out);
                         process.getErrorStream().transferTo(System.err);
                         process.waitFor();
