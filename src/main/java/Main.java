@@ -164,25 +164,38 @@ public class Main {
                                 System.out.print("\u0007");
                                 System.out.flush();
                                 wasTabPressed = false;
-                            } else if (scriptMatches.size() == 1) {
-                                String completion = scriptMatches.get(0);
-                                String suffix = completion.substring(partial.length()) + " ";
-                                sb.append(suffix);
-                                System.out.print(suffix);
-                                System.out.flush();
-                                wasTabPressed = false;
                             } else {
-                                if (wasTabPressed) {
-                                    java.util.Collections.sort(scriptMatches);
-                                    System.out.print("\r\n");
-                                    System.out.print(String.join("  ", scriptMatches) + "\r\n");
-                                    System.out.print("$ " + sb.toString());
+                                String lcp = getLCP(scriptMatches);
+                                if (lcp.length() > partial.length()) {
+                                    String suffix = lcp.substring(partial.length());
+                                    if (scriptMatches.size() == 1) {
+                                        suffix += " ";
+                                    }
+                                    sb.append(suffix);
+                                    System.out.print(suffix);
                                     System.out.flush();
                                     wasTabPressed = false;
                                 } else {
-                                    System.out.print("\u0007");
-                                    System.out.flush();
-                                    wasTabPressed = true;
+                                    if (scriptMatches.size() == 1) {
+                                        String suffix = " ";
+                                        sb.append(suffix);
+                                        System.out.print(suffix);
+                                        System.out.flush();
+                                        wasTabPressed = false;
+                                    } else {
+                                        if (wasTabPressed) {
+                                            java.util.Collections.sort(scriptMatches);
+                                            System.out.print("\r\n");
+                                            System.out.print(String.join("  ", scriptMatches) + "\r\n");
+                                            System.out.print("$ " + sb.toString());
+                                            System.out.flush();
+                                            wasTabPressed = false;
+                                        } else {
+                                            System.out.print("\u0007");
+                                            System.out.flush();
+                                            wasTabPressed = true;
+                                        }
+                                    }
                                 }
                             }
                         } catch (Exception e) {
