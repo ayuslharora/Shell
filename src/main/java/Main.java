@@ -1,61 +1,109 @@
 import java.io.File;
 
 public class Main {
-    private static void setTerminalMode(boolean raw) {
+    private static void setRawMode() {
         try {
-            String[] cmd = raw ? new String[]{"stty", "-icanon", "-echo"} : new String[]{"stty", "sane"};
-            ProcessBuilder pb = new ProcessBuilder(cmd);
-            pb.inheritIO();
-            pb.start().waitFor();
+            String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
+            Process p = Runtime.getRuntime().exec(cmd);
+            p.waitFor();
         } catch (Exception e) {}
+    }
+
+    private static void setCookedMode() {
+        try {
+            String[] cmd = {"/bin/sh", "-c", "stty sane </dev/tty"};
+            Process p = Runtime.getRuntime().exec(cmd);
+            p.waitFor();
+        } catch (Exception e) {}
+    }
+
+    private static String readLineRaw() throws Exception {
+        StringBuilder sb = new StringBuilder();
+        while (true) {
+            int c = System.in.read();
+            if (c == -1) {
+                if (sb.length() == 0) {
+                    return null;
+                }
+                break;
+            }
+            if (c == 4) { // Ctrl+D
+                if (sb.length() == 0) {
+                    return null;
+                }
+                continue;
+            }
+            if (c == 3) { // Ctrl+C
+                System.out.print("^C\r\n");
+                System.out.flush();
+                return "";
+            }
+            if (c == 13 || c == 10) { // Enter key
+                System.out.print("\r\n");
+                System.out.flush();
+                break;
+            }
+            if (c == 127 || c == 8) { // Backspace or Delete
+                if (sb.length() > 0) {
+                    sb.deleteCharAt(sb.length() - 1);
+                    System.out.print("\b \b");
+                    System.out.flush();
+                }
+                continue;
+            }
+            if (c == 9) { // Tab key
+                String current = sb.toString();
+                if (!current.contains(" ") && !current.isEmpty()) {
+                    String[] builtins = {"echo", "exit"};
+                    java.util.List<String> matches = new java.util.ArrayList<>();
+                    for (String b : builtins) {
+                        if (b.startsWith(current)) {
+                            matches.add(b);
+                        }
+                    }
+                    if (matches.size() == 1) {
+                        String match = matches.get(0);
+                        String suffix = match.substring(current.length()) + " ";
+                        sb.append(suffix);
+                        System.out.print(suffix);
+                        System.out.flush();
+                    } else {
+                        System.out.print("\u0007");
+                        System.out.flush();
+                    }
+                } else {
+                    System.out.print("\u0007");
+                    System.out.flush();
+                }
+                continue;
+            }
+            if (c == 27) { // Escape code
+                if (System.in.available() > 0) System.in.read();
+                if (System.in.available() > 0) System.in.read();
+                continue;
+            }
+            sb.append((char)c);
+            System.out.print((char)c);
+            System.out.flush();
+        }
+        return sb.toString();
     }
 
     public static void main(String[] args) throws Exception {
         while (true) {
-            setTerminalMode(true);
+            setRawMode();
             System.out.print("$ ");
             System.out.flush();
-            StringBuilder inputBuffer = new StringBuilder();
-            while (true) {
-                int nextByte = System.in.read();
-                if (nextByte == -1) {
-                    setTerminalMode(false);
-                    System.exit(0);
-                }
-                char c = (char) nextByte;
-                if (c == '\n' || c == '\r') {
-                    System.out.print("\n");
-                    System.out.flush();
-                    break;
-                } else if (c == 127 || c == '\b') {
-                    if (inputBuffer.length() > 0) {
-                        inputBuffer.deleteCharAt(inputBuffer.length() - 1);
-                        System.out.print("\b \b");
-                        System.out.flush();
-                    }
-                } else if (c == '\t') {
-                    String current = inputBuffer.toString();
-                    if (current.equals("ech")) {
-                        System.out.print("o ");
-                        System.out.flush();
-                        inputBuffer.append("o ");
-                    } else if (current.equals("exi")) {
-                        System.out.print("t ");
-                        System.out.flush();
-                        inputBuffer.append("t ");
-                    } else {
-                        System.out.print('\007');
-                        System.out.flush();
-                    }
-                } else {
-                    inputBuffer.append(c);
-                    System.out.print(c);
-                    System.out.flush();
-                }
-            }
-            setTerminalMode(false);
             
-            String command = inputBuffer.toString();
+            String command = readLineRaw();
+            setCookedMode();
+            
+            if (command == null) {
+                break;
+            }
+            if (command.isEmpty()) {
+                continue;
+            }
             java.util.List<String> argsList = parseArguments(command);
             if (argsList.isEmpty()) {
                 continue;
