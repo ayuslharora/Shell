@@ -153,10 +153,11 @@ public class Main {
                     if (files != null) {
                         for (java.io.File f : files) {
                             if (f.getName().startsWith(prefix)) {
-                                fileMatches.add(f.getName());
+                                fileMatches.add(f.isDirectory() ? f.getName() + "/" : f.getName());
                             }
                         }
                     }
+                    java.util.Collections.sort(fileMatches);
                     if (fileMatches.isEmpty()) {
                         System.out.print("\u0007");
                         System.out.flush();
@@ -165,9 +166,8 @@ public class Main {
                         String lcp = getLCP(fileMatches);
                         if (lcp.length() > prefix.length()) {
                             String suffix = lcp.substring(prefix.length());
-                            if (fileMatches.size() == 1) {
-                                java.io.File matchFile = new java.io.File(targetDir, fileMatches.get(0));
-                                suffix += matchFile.isDirectory() ? "/" : " ";
+                            if (fileMatches.size() == 1 && !suffix.endsWith("/")) {
+                                suffix += " ";
                             }
                             sb.append(suffix);
                             System.out.print(suffix);
@@ -175,8 +175,7 @@ public class Main {
                             wasTabPressed = false;
                         } else {
                             if (fileMatches.size() == 1) {
-                                java.io.File matchFile = new java.io.File(targetDir, fileMatches.get(0));
-                                String suffix = matchFile.isDirectory() ? "/" : " ";
+                                String suffix = fileMatches.get(0).endsWith("/") ? "" : " ";
                                 sb.append(suffix);
                                 System.out.print(suffix);
                                 System.out.flush();
