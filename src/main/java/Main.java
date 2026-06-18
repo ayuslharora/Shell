@@ -16,6 +16,12 @@ public class Main {
             this.process = process;
         }
     }
+
+    static class Chunk {
+        boolean isBuiltin;
+        java.util.List<String> builtinArgs;
+        java.util.List<java.util.List<String>> externalCmds;
+    }
     private static java.util.List<Job> jobsList = new java.util.ArrayList<>();
     private static java.util.Map<String, String> registeredCompletions = new java.util.HashMap<>();
 
@@ -412,45 +418,100 @@ public class Main {
 
             int pipeIndex = argsList.indexOf("|");
             if (pipeIndex != -1) {
-                java.util.List<String> leftArgs = new java.util.ArrayList<>(argsList.subList(0, pipeIndex));
-                java.util.List<String> rightArgs = new java.util.ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
-                
-                boolean leftIsBuiltin = leftArgs.isEmpty() ? false : isBuiltin(leftArgs.get(0));
-                boolean rightIsBuiltin = rightArgs.isEmpty() ? false : isBuiltin(rightArgs.get(0));
+                java.util.List<java.util.List<String>> segments = new java.util.ArrayList<>();
+                java.util.List<String> currentSegment = new java.util.ArrayList<>();
+                for (String arg : argsList) {
+                    if (arg.equals("|")) {
+                        segments.add(currentSegment);
+                        currentSegment = new java.util.ArrayList<>();
+                    } else {
+                        currentSegment.add(arg);
+                    }
+                }
+                segments.add(currentSegment);
+
+                java.util.List<Chunk> chunks = new java.util.ArrayList<>();
+                for (java.util.List<String> seg : segments) {
+                    if (seg.isEmpty()) continue;
+                    if (isBuiltin(seg.get(0))) {
+                        Chunk c = new Chunk();
+                        c.isBuiltin = true;
+                        c.builtinArgs = seg;
+                        chunks.add(c);
+                    } else {
+                        if (!chunks.isEmpty() && !chunks.get(chunks.size() - 1).isBuiltin) {
+                            chunks.get(chunks.size() - 1).externalCmds.add(seg);
+                        } else {
+                            Chunk c = new Chunk();
+                            c.isBuiltin = false;
+                            c.externalCmds = new java.util.ArrayList<>();
+                            c.externalCmds.add(seg);
+                            chunks.add(c);
+                        }
+                    }
+                }
 
                 try {
-                    if (!leftIsBuiltin && !rightIsBuiltin) {
-                        ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
-                        ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
-                        pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        java.util.List<ProcessBuilder> pbs = java.util.Arrays.asList(pb1, pb2);
-                        java.util.List<Process> processes = ProcessBuilder.startPipeline(pbs);
-                        for (Process p : processes) {
-                            p.waitFor();
+                    byte[] previousOutput = null;
+                    java.util.List<Process> allProcesses = new java.util.ArrayList<>();
+
+                    for (int i = 0; i < chunks.size(); i++) {
+                        Chunk c = chunks.get(i);
+                        boolean isFirst = (i == 0);
+                        boolean isLast = (i == chunks.size() - 1);
+
+                        if (c.isBuiltin) {
+                            if (isLast) {
+                                executeBuiltin(c.builtinArgs.get(0), c.builtinArgs, System.out, System.err);
+                                previousOutput = null;
+                            } else {
+                                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                                executeBuiltin(c.builtinArgs.get(0), c.builtinArgs, new java.io.PrintStream(baos), System.err);
+                                previousOutput = baos.toByteArray();
+                            }
+                        } else {
+                            java.util.List<ProcessBuilder> pbs = new java.util.ArrayList<>();
+                            for (java.util.List<String> extArgs : c.externalCmds) {
+                                pbs.add(new ProcessBuilder(extArgs));
+                            }
+                            
+                            if (isFirst) {
+                                pbs.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            
+                            if (isLast) {
+                                pbs.get(pbs.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            
+                            for (ProcessBuilder pb : pbs) {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            
+                            java.util.List<Process> processes;
+                            if (pbs.size() == 1) {
+                                processes = java.util.Arrays.asList(pbs.get(0).start());
+                            } else {
+                                processes = ProcessBuilder.startPipeline(pbs);
+                            }
+                            allProcesses.addAll(processes);
+                            
+                            if (!isFirst && previousOutput != null) {
+                                Process firstProc = processes.get(0);
+                                try (java.io.OutputStream os = firstProc.getOutputStream()) {
+                                    os.write(previousOutput);
+                                }
+                                previousOutput = null;
+                            }
+                            
+                            if (!isLast) {
+                                Process lastProc = processes.get(processes.size() - 1);
+                                lastProc.getInputStream().close();
+                            }
                         }
-                    } else if (leftIsBuiltin && !rightIsBuiltin) {
-                        ProcessBuilder pb = new ProcessBuilder(rightArgs);
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        Process p = pb.start();
-                        java.io.PrintStream outPipe = new java.io.PrintStream(p.getOutputStream());
-                        executeBuiltin(leftArgs.get(0), leftArgs, outPipe, System.err);
-                        outPipe.close();
+                    }
+
+                    for (Process p : allProcesses) {
                         p.waitFor();
-                    } else if (!leftIsBuiltin && rightIsBuiltin) {
-                        ProcessBuilder pb = new ProcessBuilder(leftArgs);
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-                        Process p = pb.start();
-                        executeBuiltin(rightArgs.get(0), rightArgs, System.out, System.err);
-                        p.waitFor();
-                    } else {
-                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-                        executeBuiltin(leftArgs.get(0), leftArgs, new java.io.PrintStream(baos), System.err);
-                        executeBuiltin(rightArgs.get(0), rightArgs, System.out, System.err);
                     }
                 } catch (Exception e) {
                     System.out.println("Pipeline execution failed: " + e.getMessage());
