@@ -152,18 +152,38 @@ public class Main {
                             pb.environment().put("COMP_POINT", String.valueOf(current.getBytes(java.nio.charset.StandardCharsets.UTF_8).length));
                             Process p = pb.start();
                             java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
-                            String completion = reader.readLine();
+                            java.util.List<String> scriptMatches = new java.util.ArrayList<>();
+                            String line;
+                            while ((line = reader.readLine()) != null) {
+                                if (line.startsWith(partial)) {
+                                    scriptMatches.add(line);
+                                }
+                            }
                             p.waitFor();
-                            if (completion != null && completion.startsWith(partial)) {
+                            if (scriptMatches.isEmpty()) {
+                                System.out.print("\u0007");
+                                System.out.flush();
+                                wasTabPressed = false;
+                            } else if (scriptMatches.size() == 1) {
+                                String completion = scriptMatches.get(0);
                                 String suffix = completion.substring(partial.length()) + " ";
                                 sb.append(suffix);
                                 System.out.print(suffix);
                                 System.out.flush();
                                 wasTabPressed = false;
                             } else {
-                                System.out.print("\u0007");
-                                System.out.flush();
-                                wasTabPressed = false;
+                                if (wasTabPressed) {
+                                    java.util.Collections.sort(scriptMatches);
+                                    System.out.print("\r\n");
+                                    System.out.print(String.join("  ", scriptMatches) + "\r\n");
+                                    System.out.print("$ " + sb.toString());
+                                    System.out.flush();
+                                    wasTabPressed = false;
+                                } else {
+                                    System.out.print("\u0007");
+                                    System.out.flush();
+                                    wasTabPressed = true;
+                                }
                             }
                         } catch (Exception e) {
                             System.out.print("\u0007");
