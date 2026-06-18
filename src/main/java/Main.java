@@ -141,6 +141,35 @@ public class Main {
                 } else if (current.contains(" ")) {
                     int lastSpaceIndex = current.lastIndexOf(" ");
                     String partial = current.substring(lastSpaceIndex + 1);
+                    int firstSpaceIndex = current.indexOf(" ");
+                    String commandName = current.substring(0, firstSpaceIndex);
+
+                    if (registeredCompletions.containsKey(commandName)) {
+                        try {
+                            String scriptPath = registeredCompletions.get(commandName);
+                            Process p = Runtime.getRuntime().exec(new String[]{scriptPath});
+                            java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
+                            String completion = reader.readLine();
+                            p.waitFor();
+                            if (completion != null && completion.startsWith(partial)) {
+                                String suffix = completion.substring(partial.length()) + " ";
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                                wasTabPressed = false;
+                            } else {
+                                System.out.print("\u0007");
+                                System.out.flush();
+                                wasTabPressed = false;
+                            }
+                        } catch (Exception e) {
+                            System.out.print("\u0007");
+                            System.out.flush();
+                            wasTabPressed = false;
+                        }
+                        continue;
+                    }
+
                     String dirPath = "";
                     String prefix = partial;
                     int lastSlash = partial.lastIndexOf('/');
