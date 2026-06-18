@@ -18,9 +18,11 @@ public class Main {
                     String current = inputBuffer.toString();
                     if (current.equals("ech")) {
                         System.out.print("o ");
+                        System.out.flush();
                         inputBuffer.append("o ");
                     } else if (current.equals("exi")) {
                         System.out.print("t ");
+                        System.out.flush();
                         inputBuffer.append("t ");
                     }
                 } else {
