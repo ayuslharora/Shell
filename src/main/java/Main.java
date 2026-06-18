@@ -425,13 +425,20 @@ public class Main {
                         registeredCompletions.remove(target);
                     }
                 } else if (cmd.equals("jobs")) {
-                    for (Job job : jobsList) {
+                    for (int j = 0; j < jobsList.size(); j++) {
+                        Job job = jobsList.get(j);
                         String statusStr = job.status;
                         String paddedStatus = statusStr;
                         while (paddedStatus.length() < 24) {
                             paddedStatus += " ";
                         }
-                        out.println("[" + job.id + "]+  " + paddedStatus + job.command);
+                        char marker = ' ';
+                        if (j == jobsList.size() - 1) {
+                            marker = '+';
+                        } else if (j == jobsList.size() - 2) {
+                            marker = '-';
+                        }
+                        out.println("[" + job.id + "]" + marker + "  " + paddedStatus + job.command);
                     }
                 } else {
                     String exePath = getPath(cmd);
