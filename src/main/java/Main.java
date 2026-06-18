@@ -24,6 +24,7 @@ public class Main {
     }
     private static java.util.List<Job> jobsList = new java.util.ArrayList<>();
     private static java.util.Map<String, String> registeredCompletions = new java.util.HashMap<>();
+    private static java.util.List<String> historyList = new java.util.ArrayList<>();
 
     private static void setRawMode() {
         try {
@@ -336,7 +337,7 @@ public class Main {
     }
 
     private static boolean isBuiltin(String cmd) {
-        return cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("cd") || cmd.equals("type") || cmd.equals("complete") || cmd.equals("jobs");
+        return cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("cd") || cmd.equals("type") || cmd.equals("complete") || cmd.equals("jobs") || cmd.equals("history");
     }
 
     private static boolean executeBuiltin(String cmd, java.util.List<String> argsList, java.io.PrintStream out, java.io.PrintStream err) throws Exception {
@@ -360,7 +361,7 @@ public class Main {
         } else if (cmd.equals("type")) {
             if (argsList.size() > 1) {
                 String target = argsList.get(1);
-                if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete") || target.equals("jobs")) {
+                if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete") || target.equals("jobs") || target.equals("history")) {
                     out.println(target + " is a shell builtin");
                 } else {
                     String exePath = getPath(target);
@@ -389,6 +390,10 @@ public class Main {
             }
         } else if (cmd.equals("jobs")) {
             reapJobs(out, false);
+        } else if (cmd.equals("history")) {
+            for (int i = 0; i < historyList.size(); i++) {
+                out.printf("%5d  %s\n", i + 1, historyList.get(i));
+            }
         } else {
             return false;
         }
@@ -407,6 +412,9 @@ public class Main {
             
             if (command == null) {
                 break;
+            }
+            if (!command.trim().isEmpty()) {
+                historyList.add(command);
             }
             if (command.isEmpty()) {
                 continue;
