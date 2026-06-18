@@ -6,12 +6,14 @@ public class Main {
         int pid;
         String command;
         String status;
+        Process process;
 
-        Job(int id, int pid, String command, String status) {
+        Job(int id, int pid, String command, String status, Process process) {
             this.id = id;
             this.pid = pid;
             this.command = command;
             this.status = status;
+            this.process = process;
         }
     }
     private static java.util.List<Job> jobsList = new java.util.ArrayList<>();
@@ -427,6 +429,12 @@ public class Main {
                 } else if (cmd.equals("jobs")) {
                     for (int j = 0; j < jobsList.size(); j++) {
                         Job job = jobsList.get(j);
+                        if (!job.process.isAlive() && job.status.equals("Running")) {
+                            job.status = "Done";
+                            if (job.command.endsWith(" &")) {
+                                job.command = job.command.substring(0, job.command.length() - 2);
+                            }
+                        }
                         String statusStr = job.status;
                         String paddedStatus = statusStr;
                         while (paddedStatus.length() < 24) {
@@ -440,6 +448,7 @@ public class Main {
                         }
                         out.println("[" + job.id + "]" + marker + "  " + paddedStatus + job.command);
                     }
+                    jobsList.removeIf(job -> !job.process.isAlive());
                 } else {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
@@ -468,7 +477,7 @@ public class Main {
                             Process process = pb.start();
                             if (runInBackground) {
                                 int jobId = jobsList.size() + 1;
-                                jobsList.add(new Job(jobId, (int)process.pid(), String.join(" ", argsList) + " &", "Running"));
+                                jobsList.add(new Job(jobId, (int)process.pid(), String.join(" ", argsList) + " &", "Running", process));
                                 System.out.println("[" + jobId + "] " + process.pid());
                             } else {
                                 if (outputFile == null) {
