@@ -320,6 +320,11 @@ public class Main {
                             }
                         }
                     }
+                } else if (cmd.equals("complete")) {
+                    if (argsList.size() > 2 && argsList.get(1).equals("-p")) {
+                        String target = argsList.get(2);
+                        out.println("complete: " + target + ": no completion specification");
+                    }
                 } else {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
