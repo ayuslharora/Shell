@@ -136,6 +136,56 @@ public class Main {
                             }
                         }
                     }
+                } else if (current.contains(" ")) {
+                    int lastSpaceIndex = current.lastIndexOf(" ");
+                    String prefix = current.substring(lastSpaceIndex + 1);
+                    java.io.File currentDir = new java.io.File(System.getProperty("user.dir"));
+                    java.io.File[] files = currentDir.listFiles();
+                    java.util.List<String> fileMatches = new java.util.ArrayList<>();
+                    if (files != null) {
+                        for (java.io.File f : files) {
+                            if (f.getName().startsWith(prefix)) {
+                                fileMatches.add(f.getName());
+                            }
+                        }
+                    }
+                    if (fileMatches.isEmpty()) {
+                        System.out.print("\u0007");
+                        System.out.flush();
+                        wasTabPressed = false;
+                    } else {
+                        String lcp = getLCP(fileMatches);
+                        if (lcp.length() > prefix.length()) {
+                            String suffix = lcp.substring(prefix.length());
+                            if (fileMatches.size() == 1) {
+                                suffix += " ";
+                            }
+                            sb.append(suffix);
+                            System.out.print(suffix);
+                            System.out.flush();
+                            wasTabPressed = false;
+                        } else {
+                            if (fileMatches.size() == 1) {
+                                String suffix = " ";
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                                wasTabPressed = false;
+                            } else {
+                                if (wasTabPressed) {
+                                    System.out.print("\r\n");
+                                    System.out.print(String.join("  ", fileMatches) + "\r\n");
+                                    System.out.print("$ " + sb.toString());
+                                    System.out.flush();
+                                    wasTabPressed = false;
+                                } else {
+                                    System.out.print("\u0007");
+                                    System.out.flush();
+                                    wasTabPressed = true;
+                                }
+                            }
+                        }
+                    }
                 } else {
                     System.out.print("\u0007");
                     System.out.flush();
