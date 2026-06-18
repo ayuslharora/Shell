@@ -399,6 +399,9 @@ public class Main {
                         String scriptPath = argsList.get(2);
                         String target = argsList.get(3);
                         registeredCompletions.put(target, scriptPath);
+                    } else if (argsList.size() > 2 && argsList.get(1).equals("-r")) {
+                        String target = argsList.get(2);
+                        registeredCompletions.remove(target);
                     }
                 } else {
                     String exePath = getPath(cmd);
