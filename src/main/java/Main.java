@@ -139,15 +139,15 @@ public class Main {
                         }
                     }
                 } else if (current.contains(" ")) {
-                    int lastSpaceIndex = current.lastIndexOf(" ");
-                    String partial = current.substring(lastSpaceIndex + 1);
-                    int firstSpaceIndex = current.indexOf(" ");
-                    String commandName = current.substring(0, firstSpaceIndex);
+                    String[] parts = current.split(" ", -1);
+                    String commandName = parts[0];
+                    String partial = parts[parts.length - 1];
+                    String prevWord = parts.length >= 3 ? parts[parts.length - 2] : "";
 
                     if (registeredCompletions.containsKey(commandName)) {
                         try {
                             String scriptPath = registeredCompletions.get(commandName);
-                            Process p = Runtime.getRuntime().exec(new String[]{scriptPath});
+                            Process p = Runtime.getRuntime().exec(new String[]{scriptPath, commandName, partial, prevWord});
                             java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
                             String completion = reader.readLine();
                             p.waitFor();
