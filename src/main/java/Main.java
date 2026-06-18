@@ -18,7 +18,7 @@ public class Main {
     }
 
     private static java.util.List<String> getCompletions(String prefix) {
-        String[] builtins = {"echo", "exit", "type", "pwd", "cd"};
+        String[] builtins = {"echo", "exit", "type", "pwd", "cd", "complete"};
         java.util.Set<String> matches = new java.util.HashSet<>();
         for (String b : builtins) {
             if (b.startsWith(prefix)) {
@@ -309,7 +309,7 @@ public class Main {
                 } else if (cmd.equals("type")) {
                     if (argsList.size() > 1) {
                         String target = argsList.get(1);
-                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type")) {
+                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete")) {
                             out.println(target + " is a shell builtin");
                         } else {
                             String exePath = getPath(target);
