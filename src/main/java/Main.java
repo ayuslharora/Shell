@@ -1,19 +1,38 @@
-import java.util.Scanner;
 import java.io.File;
 
 public class Main {
+    private static void setTerminalMode(boolean raw) {
+        try {
+            String[] cmd = raw ? new String[]{"stty", "-icanon", "-echo"} : new String[]{"stty", "sane"};
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.inheritIO();
+            pb.start().waitFor();
+        } catch (Exception e) {}
+    }
+
     public static void main(String[] args) throws Exception {
-        System.out.print("$ ");
         while (true) {
+            setTerminalMode(true);
+            System.out.print("$ ");
+            System.out.flush();
             StringBuilder inputBuffer = new StringBuilder();
             while (true) {
                 int nextByte = System.in.read();
                 if (nextByte == -1) {
+                    setTerminalMode(false);
                     System.exit(0);
                 }
                 char c = (char) nextByte;
-                if (c == '\n') {
+                if (c == '\n' || c == '\r') {
+                    System.out.print("\n");
+                    System.out.flush();
                     break;
+                } else if (c == 127 || c == '\b') {
+                    if (inputBuffer.length() > 0) {
+                        inputBuffer.deleteCharAt(inputBuffer.length() - 1);
+                        System.out.print("\b \b");
+                        System.out.flush();
+                    }
                 } else if (c == '\t') {
                     String current = inputBuffer.toString();
                     if (current.equals("ech")) {
@@ -24,15 +43,21 @@ public class Main {
                         System.out.print("t ");
                         System.out.flush();
                         inputBuffer.append("t ");
+                    } else {
+                        System.out.print('\007');
+                        System.out.flush();
                     }
                 } else {
                     inputBuffer.append(c);
+                    System.out.print(c);
+                    System.out.flush();
                 }
             }
+            setTerminalMode(false);
+            
             String command = inputBuffer.toString();
             java.util.List<String> argsList = parseArguments(command);
             if (argsList.isEmpty()) {
-                System.out.print("$ ");
                 continue;
             }
 
@@ -73,7 +98,6 @@ public class Main {
                     out = new java.io.PrintStream(new java.io.FileOutputStream(outputFile, appendOutput));
                 } catch (Exception e) {
                     System.out.println("bash: " + outputFile + ": No such file or directory");
-                    System.out.print("$ ");
                     continue;
                 }
             }
@@ -85,7 +109,6 @@ public class Main {
                 } catch (Exception e) {
                     System.out.println("bash: " + errorFile + ": No such file or directory");
                     if (out != System.out) out.close();
-                    System.out.print("$ ");
                     continue;
                 }
             }
@@ -165,7 +188,6 @@ public class Main {
                     err.close();
                 }
             }
-            System.out.print("$ ");
         }
     }
 
