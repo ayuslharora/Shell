@@ -142,7 +142,7 @@ public class Main {
                     String[] parts = current.split(" ", -1);
                     String commandName = parts[0];
                     String partial = parts[parts.length - 1];
-                    String prevWord = parts.length >= 3 ? parts[parts.length - 2] : "";
+                    String prevWord = parts[parts.length - 2];
 
                     if (registeredCompletions.containsKey(commandName)) {
                         try {
