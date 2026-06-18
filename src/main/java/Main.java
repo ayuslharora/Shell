@@ -48,6 +48,7 @@ public class Main {
 
     private static String readLineRaw() throws Exception {
         StringBuilder sb = new StringBuilder();
+        boolean wasTabPressed = false;
         while (true) {
             int c = System.in.read();
             if (c == -1) {
@@ -60,6 +61,7 @@ public class Main {
                 if (sb.length() == 0) {
                     return null;
                 }
+                wasTabPressed = false;
                 continue;
             }
             if (c == 3) { // Ctrl+C
@@ -78,6 +80,7 @@ public class Main {
                     System.out.print("\b \b");
                     System.out.flush();
                 }
+                wasTabPressed = false;
                 continue;
             }
             if (c == 9) { // Tab key
@@ -90,24 +93,41 @@ public class Main {
                         sb.append(suffix);
                         System.out.print(suffix);
                         System.out.flush();
+                        wasTabPressed = false;
+                    } else if (matches.size() > 1) {
+                        if (wasTabPressed) {
+                            System.out.print("\r\n");
+                            System.out.print(String.join("  ", matches) + "\r\n");
+                            System.out.print("$ " + sb.toString());
+                            System.out.flush();
+                            wasTabPressed = false;
+                        } else {
+                            System.out.print("\u0007");
+                            System.out.flush();
+                            wasTabPressed = true;
+                        }
                     } else {
                         System.out.print("\u0007");
                         System.out.flush();
+                        wasTabPressed = false;
                     }
                 } else {
                     System.out.print("\u0007");
                     System.out.flush();
+                    wasTabPressed = false;
                 }
                 continue;
             }
             if (c == 27) { // Escape code
                 if (System.in.available() > 0) System.in.read();
                 if (System.in.available() > 0) System.in.read();
+                wasTabPressed = false;
                 continue;
             }
             sb.append((char)c);
             System.out.print((char)c);
             System.out.flush();
+            wasTabPressed = false;
         }
         return sb.toString();
     }
