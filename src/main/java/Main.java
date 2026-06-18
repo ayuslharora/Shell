@@ -17,6 +17,35 @@ public class Main {
         } catch (Exception e) {}
     }
 
+    private static java.util.List<String> getCompletions(String prefix) {
+        String[] builtins = {"echo", "exit", "type", "pwd", "cd"};
+        java.util.Set<String> matches = new java.util.HashSet<>();
+        for (String b : builtins) {
+            if (b.startsWith(prefix)) {
+                matches.add(b);
+            }
+        }
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null && !pathEnv.isEmpty()) {
+            for (String dir : pathEnv.split(":")) {
+                File d = new File(dir);
+                if (d.exists() && d.isDirectory()) {
+                    File[] files = d.listFiles();
+                    if (files != null) {
+                        for (File f : files) {
+                            if (f.getName().startsWith(prefix) && f.canExecute() && !f.isDirectory()) {
+                                matches.add(f.getName());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        java.util.List<String> result = new java.util.ArrayList<>(matches);
+        java.util.Collections.sort(result);
+        return result;
+    }
+
     private static String readLineRaw() throws Exception {
         StringBuilder sb = new StringBuilder();
         while (true) {
@@ -54,13 +83,7 @@ public class Main {
             if (c == 9) { // Tab key
                 String current = sb.toString();
                 if (!current.contains(" ") && !current.isEmpty()) {
-                    String[] builtins = {"echo", "exit"};
-                    java.util.List<String> matches = new java.util.ArrayList<>();
-                    for (String b : builtins) {
-                        if (b.startsWith(current)) {
-                            matches.add(b);
-                        }
-                    }
+                    java.util.List<String> matches = getCompletions(current);
                     if (matches.size() == 1) {
                         String match = matches.get(0);
                         String suffix = match.substring(current.length()) + " ";
