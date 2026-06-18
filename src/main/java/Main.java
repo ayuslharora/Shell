@@ -333,6 +333,13 @@ public class Main {
                 }
             }
 
+            boolean runInBackground = false;
+            if (!argsList.isEmpty() && argsList.get(argsList.size() - 1).equals("&")) {
+                runInBackground = true;
+                argsList.remove(argsList.size() - 1);
+            }
+            if (argsList.isEmpty()) continue;
+
             String cmd = argsList.get(0);
             java.io.PrintStream out = System.out;
             if (outputFile != null) {
@@ -417,6 +424,8 @@ public class Main {
                                 } else {
                                     pb.redirectOutput(new File(outputFile));
                                 }
+                            } else if (runInBackground) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
                             if (errorFile != null) {
                                 if (appendError) {
@@ -424,15 +433,22 @@ public class Main {
                                 } else {
                                     pb.redirectError(new File(errorFile));
                                 }
+                            } else if (runInBackground) {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                             Process process = pb.start();
-                            if (outputFile == null) {
-                                process.getInputStream().transferTo(System.out);
+                            if (runInBackground) {
+                                System.out.println("[1] " + process.pid());
+                            } else {
+                                if (outputFile == null) {
+                                    process.getInputStream().transferTo(System.out);
+                                }
+                                if (errorFile == null) {
+                                    process.getErrorStream().transferTo(System.err);
+                                }
+                                process.waitFor();
                             }
-                            if (errorFile == null) {
-                                process.getErrorStream().transferTo(System.err);
-                            }
-                            process.waitFor();
                         } catch (Exception e) {
                             err.println(command + ": command not found");
                         }
