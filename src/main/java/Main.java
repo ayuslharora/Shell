@@ -147,7 +147,10 @@ public class Main {
                     if (registeredCompletions.containsKey(commandName)) {
                         try {
                             String scriptPath = registeredCompletions.get(commandName);
-                            Process p = Runtime.getRuntime().exec(new String[]{scriptPath, commandName, partial, prevWord});
+                            ProcessBuilder pb = new ProcessBuilder(scriptPath, commandName, partial, prevWord);
+                            pb.environment().put("COMP_LINE", current);
+                            pb.environment().put("COMP_POINT", String.valueOf(current.getBytes(java.nio.charset.StandardCharsets.UTF_8).length));
+                            Process p = pb.start();
                             java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
                             String completion = reader.readLine();
                             p.waitFor();
