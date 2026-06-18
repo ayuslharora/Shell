@@ -350,6 +350,32 @@ public class Main {
                 continue;
             }
 
+            int pipeIndex = argsList.indexOf("|");
+            if (pipeIndex != -1) {
+                java.util.List<String> leftArgs = new java.util.ArrayList<>(argsList.subList(0, pipeIndex));
+                java.util.List<String> rightArgs = new java.util.ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
+                
+                ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+                ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+                
+                pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+                
+                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                
+                java.util.List<ProcessBuilder> pbs = java.util.Arrays.asList(pb1, pb2);
+                try {
+                    java.util.List<Process> processes = ProcessBuilder.startPipeline(pbs);
+                    for (Process p : processes) {
+                        p.waitFor();
+                    }
+                } catch (Exception e) {
+                    System.out.println("Pipeline execution failed: " + e.getMessage());
+                }
+                continue;
+            }
+
             String outputFile = null;
             String errorFile = null;
             boolean appendOutput = false;
