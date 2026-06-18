@@ -376,7 +376,7 @@ public class Main {
                 } else if (cmd.equals("type")) {
                     if (argsList.size() > 1) {
                         String target = argsList.get(1);
-                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete")) {
+                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete") || target.equals("jobs")) {
                             out.println(target + " is a shell builtin");
                         } else {
                             String exePath = getPath(target);
@@ -403,6 +403,8 @@ public class Main {
                         String target = argsList.get(2);
                         registeredCompletions.remove(target);
                     }
+                } else if (cmd.equals("jobs")) {
+                    // Empty implementation
                 } else {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
