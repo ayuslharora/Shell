@@ -1,6 +1,20 @@
 import java.io.File;
 
 public class Main {
+    static class Job {
+        int id;
+        int pid;
+        String command;
+        String status;
+
+        Job(int id, int pid, String command, String status) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+    private static java.util.List<Job> jobsList = new java.util.ArrayList<>();
     private static java.util.Map<String, String> registeredCompletions = new java.util.HashMap<>();
 
     private static void setRawMode() {
@@ -411,7 +425,14 @@ public class Main {
                         registeredCompletions.remove(target);
                     }
                 } else if (cmd.equals("jobs")) {
-                    // Empty implementation
+                    for (Job job : jobsList) {
+                        String statusStr = job.status;
+                        String paddedStatus = statusStr;
+                        while (paddedStatus.length() < 24) {
+                            paddedStatus += " ";
+                        }
+                        out.println("[" + job.id + "]+  " + paddedStatus + job.command);
+                    }
                 } else {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
@@ -439,7 +460,9 @@ public class Main {
                             pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                             Process process = pb.start();
                             if (runInBackground) {
-                                System.out.println("[1] " + process.pid());
+                                int jobId = jobsList.size() + 1;
+                                jobsList.add(new Job(jobId, (int)process.pid(), String.join(" ", argsList) + " &", "Running"));
+                                System.out.println("[" + jobId + "] " + process.pid());
                             } else {
                                 if (outputFile == null) {
                                     process.getInputStream().transferTo(System.out);
