@@ -166,7 +166,8 @@ public class Main {
                         if (lcp.length() > prefix.length()) {
                             String suffix = lcp.substring(prefix.length());
                             if (fileMatches.size() == 1) {
-                                suffix += " ";
+                                java.io.File matchFile = new java.io.File(targetDir, fileMatches.get(0));
+                                suffix += matchFile.isDirectory() ? "/" : " ";
                             }
                             sb.append(suffix);
                             System.out.print(suffix);
@@ -174,7 +175,8 @@ public class Main {
                             wasTabPressed = false;
                         } else {
                             if (fileMatches.size() == 1) {
-                                String suffix = " ";
+                                java.io.File matchFile = new java.io.File(targetDir, fileMatches.get(0));
+                                String suffix = matchFile.isDirectory() ? "/" : " ";
                                 sb.append(suffix);
                                 System.out.print(suffix);
                                 System.out.flush();
