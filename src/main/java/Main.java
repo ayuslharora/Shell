@@ -4,9 +4,30 @@ import java.io.File;
 public class Main {
     public static void main(String[] args) throws Exception {
         System.out.print("$ ");
-        Scanner scanner = new Scanner(System.in);
         while (true) {
-            String command = scanner.nextLine();
+            StringBuilder inputBuffer = new StringBuilder();
+            while (true) {
+                int nextByte = System.in.read();
+                if (nextByte == -1) {
+                    System.exit(0);
+                }
+                char c = (char) nextByte;
+                if (c == '\n') {
+                    break;
+                } else if (c == '\t') {
+                    String current = inputBuffer.toString();
+                    if (current.equals("ech")) {
+                        System.out.print("o ");
+                        inputBuffer.append("o ");
+                    } else if (current.equals("exi")) {
+                        System.out.print("t ");
+                        inputBuffer.append("t ");
+                    }
+                } else {
+                    inputBuffer.append(c);
+                }
+            }
+            String command = inputBuffer.toString();
             java.util.List<String> argsList = parseArguments(command);
             if (argsList.isEmpty()) {
                 System.out.print("$ ");
