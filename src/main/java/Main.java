@@ -299,8 +299,39 @@ public class Main {
         return sb.toString();
     }
 
+    private static void reapJobs(java.io.PrintStream out, boolean printOnlyDone) {
+        for (int j = 0; j < jobsList.size(); j++) {
+            Job job = jobsList.get(j);
+            boolean justFinished = false;
+            if (!job.process.isAlive() && job.status.equals("Running")) {
+                job.status = "Done";
+                if (job.command.endsWith(" &")) {
+                    job.command = job.command.substring(0, job.command.length() - 2);
+                }
+                justFinished = true;
+            }
+            if (printOnlyDone && !justFinished) {
+                continue;
+            }
+            String statusStr = job.status;
+            String paddedStatus = statusStr;
+            while (paddedStatus.length() < 24) {
+                paddedStatus += " ";
+            }
+            char marker = ' ';
+            if (j == jobsList.size() - 1) {
+                marker = '+';
+            } else if (j == jobsList.size() - 2) {
+                marker = '-';
+            }
+            out.print("[" + job.id + "]" + marker + "  " + paddedStatus + job.command + "\n");
+        }
+        jobsList.removeIf(job -> !job.process.isAlive());
+    }
+
     public static void main(String[] args) throws Exception {
         while (true) {
+            reapJobs(System.out, true);
             setRawMode();
             System.out.print("$ ");
             System.out.flush();
@@ -427,28 +458,7 @@ public class Main {
                         registeredCompletions.remove(target);
                     }
                 } else if (cmd.equals("jobs")) {
-                    for (int j = 0; j < jobsList.size(); j++) {
-                        Job job = jobsList.get(j);
-                        if (!job.process.isAlive() && job.status.equals("Running")) {
-                            job.status = "Done";
-                            if (job.command.endsWith(" &")) {
-                                job.command = job.command.substring(0, job.command.length() - 2);
-                            }
-                        }
-                        String statusStr = job.status;
-                        String paddedStatus = statusStr;
-                        while (paddedStatus.length() < 24) {
-                            paddedStatus += " ";
-                        }
-                        char marker = ' ';
-                        if (j == jobsList.size() - 1) {
-                            marker = '+';
-                        } else if (j == jobsList.size() - 2) {
-                            marker = '-';
-                        }
-                        out.println("[" + job.id + "]" + marker + "  " + paddedStatus + job.command);
-                    }
-                    jobsList.removeIf(job -> !job.process.isAlive());
+                    reapJobs(out, false);
                 } else {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
