@@ -486,8 +486,20 @@ public class Main {
                             pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                             Process process = pb.start();
                             if (runInBackground) {
-                                int jobId = jobsList.size() + 1;
+                                int jobId = 1;
+                                while (true) {
+                                    boolean found = false;
+                                    for (Job j : jobsList) {
+                                        if (j.id == jobId) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!found) break;
+                                    jobId++;
+                                }
                                 jobsList.add(new Job(jobId, (int)process.pid(), String.join(" ", argsList) + " &", "Running", process));
+                                jobsList.sort(java.util.Comparator.comparingInt(j -> j.id));
                                 System.out.println("[" + jobId + "] " + process.pid());
                             } else {
                                 if (outputFile == null) {
