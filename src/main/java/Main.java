@@ -1,6 +1,8 @@
 import java.io.File;
 
 public class Main {
+    private static java.util.Map<String, String> registeredCompletions = new java.util.HashMap<>();
+
     private static void setRawMode() {
         try {
             String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
@@ -323,7 +325,15 @@ public class Main {
                 } else if (cmd.equals("complete")) {
                     if (argsList.size() > 2 && argsList.get(1).equals("-p")) {
                         String target = argsList.get(2);
-                        out.println("complete: " + target + ": no completion specification");
+                        if (registeredCompletions.containsKey(target)) {
+                            out.println("complete -C '" + registeredCompletions.get(target) + "' " + target);
+                        } else {
+                            out.println("complete: " + target + ": no completion specification");
+                        }
+                    } else if (argsList.size() > 3 && argsList.get(1).equals("-C")) {
+                        String scriptPath = argsList.get(2);
+                        String target = argsList.get(3);
+                        registeredCompletions.put(target, scriptPath);
                     }
                 } else {
                     String exePath = getPath(cmd);
