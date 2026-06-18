@@ -138,9 +138,17 @@ public class Main {
                     }
                 } else if (current.contains(" ")) {
                     int lastSpaceIndex = current.lastIndexOf(" ");
-                    String prefix = current.substring(lastSpaceIndex + 1);
+                    String partial = current.substring(lastSpaceIndex + 1);
+                    String dirPath = "";
+                    String prefix = partial;
+                    int lastSlash = partial.lastIndexOf('/');
+                    if (lastSlash != -1) {
+                        dirPath = partial.substring(0, lastSlash + 1);
+                        prefix = partial.substring(lastSlash + 1);
+                    }
                     java.io.File currentDir = new java.io.File(System.getProperty("user.dir"));
-                    java.io.File[] files = currentDir.listFiles();
+                    java.io.File targetDir = dirPath.startsWith("/") ? new java.io.File(dirPath) : (dirPath.isEmpty() ? currentDir : new java.io.File(currentDir, dirPath));
+                    java.io.File[] files = targetDir.listFiles();
                     java.util.List<String> fileMatches = new java.util.ArrayList<>();
                     if (files != null) {
                         for (java.io.File f : files) {
