@@ -46,6 +46,18 @@ public class Main {
         return result;
     }
 
+    private static String getLCP(java.util.List<String> strings) {
+        if (strings == null || strings.isEmpty()) return "";
+        String prefix = strings.get(0);
+        for (int i = 1; i < strings.size(); i++) {
+            while (strings.get(i).indexOf(prefix) != 0) {
+                prefix = prefix.substring(0, prefix.length() - 1);
+                if (prefix.isEmpty()) return "";
+            }
+        }
+        return prefix;
+    }
+
     private static String readLineRaw() throws Exception {
         StringBuilder sb = new StringBuilder();
         boolean wasTabPressed = false;
@@ -87,29 +99,42 @@ public class Main {
                 String current = sb.toString();
                 if (!current.contains(" ") && !current.isEmpty()) {
                     java.util.List<String> matches = getCompletions(current);
-                    if (matches.size() == 1) {
-                        String match = matches.get(0);
-                        String suffix = match.substring(current.length()) + " ";
-                        sb.append(suffix);
-                        System.out.print(suffix);
-                        System.out.flush();
-                        wasTabPressed = false;
-                    } else if (matches.size() > 1) {
-                        if (wasTabPressed) {
-                            System.out.print("\r\n");
-                            System.out.print(String.join("  ", matches) + "\r\n");
-                            System.out.print("$ " + sb.toString());
-                            System.out.flush();
-                            wasTabPressed = false;
-                        } else {
-                            System.out.print("\u0007");
-                            System.out.flush();
-                            wasTabPressed = true;
-                        }
-                    } else {
+                    if (matches.isEmpty()) {
                         System.out.print("\u0007");
                         System.out.flush();
                         wasTabPressed = false;
+                    } else {
+                        String lcp = getLCP(matches);
+                        if (lcp.length() > current.length()) {
+                            String suffix = lcp.substring(current.length());
+                            if (matches.size() == 1) {
+                                suffix += " ";
+                            }
+                            sb.append(suffix);
+                            System.out.print(suffix);
+                            System.out.flush();
+                            wasTabPressed = false;
+                        } else {
+                            if (matches.size() == 1) {
+                                String suffix = " ";
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                                wasTabPressed = false;
+                            } else {
+                                if (wasTabPressed) {
+                                    System.out.print("\r\n");
+                                    System.out.print(String.join("  ", matches) + "\r\n");
+                                    System.out.print("$ " + sb.toString());
+                                    System.out.flush();
+                                    wasTabPressed = false;
+                                } else {
+                                    System.out.print("\u0007");
+                                    System.out.flush();
+                                    wasTabPressed = true;
+                                }
+                            }
+                        }
                     }
                 } else {
                     System.out.print("\u0007");
