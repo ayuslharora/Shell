@@ -329,6 +329,66 @@ public class Main {
         jobsList.removeIf(job -> !job.process.isAlive());
     }
 
+    private static boolean isBuiltin(String cmd) {
+        return cmd.equals("echo") || cmd.equals("exit") || cmd.equals("pwd") || cmd.equals("cd") || cmd.equals("type") || cmd.equals("complete") || cmd.equals("jobs");
+    }
+
+    private static boolean executeBuiltin(String cmd, java.util.List<String> argsList, java.io.PrintStream out, java.io.PrintStream err) throws Exception {
+        if (cmd.equals("echo")) {
+            out.println(String.join(" ", argsList.subList(1, argsList.size())));
+        } else if (cmd.equals("exit")) {
+            System.exit(0);
+        } else if (cmd.equals("pwd")) {
+            out.println(System.getProperty("user.dir"));
+        } else if (cmd.equals("cd")) {
+            if (argsList.size() > 1) {
+                String path = argsList.get(1);
+                String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
+                java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
+                if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
+                    System.setProperty("user.dir", newPath.toString());
+                } else {
+                    err.println("cd: " + path + ": No such file or directory");
+                }
+            }
+        } else if (cmd.equals("type")) {
+            if (argsList.size() > 1) {
+                String target = argsList.get(1);
+                if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete") || target.equals("jobs")) {
+                    out.println(target + " is a shell builtin");
+                } else {
+                    String exePath = getPath(target);
+                    if (exePath != null) {
+                        out.println(target + " is " + exePath);
+                    } else {
+                        err.println(target + ": not found");
+                    }
+                }
+            }
+        } else if (cmd.equals("complete")) {
+            if (argsList.size() > 2 && argsList.get(1).equals("-p")) {
+                String target = argsList.get(2);
+                if (registeredCompletions.containsKey(target)) {
+                    out.println("complete -C '" + registeredCompletions.get(target) + "' " + target);
+                } else {
+                    out.println("complete: " + target + ": no completion specification");
+                }
+            } else if (argsList.size() > 3 && argsList.get(1).equals("-C")) {
+                String scriptPath = argsList.get(2);
+                String target = argsList.get(3);
+                registeredCompletions.put(target, scriptPath);
+            } else if (argsList.size() > 2 && argsList.get(1).equals("-r")) {
+                String target = argsList.get(2);
+                registeredCompletions.remove(target);
+            }
+        } else if (cmd.equals("jobs")) {
+            reapJobs(out, false);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     public static void main(String[] args) throws Exception {
         while (true) {
             reapJobs(System.out, true);
@@ -355,20 +415,42 @@ public class Main {
                 java.util.List<String> leftArgs = new java.util.ArrayList<>(argsList.subList(0, pipeIndex));
                 java.util.List<String> rightArgs = new java.util.ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
                 
-                ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
-                ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
-                
-                pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-                
-                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-                
-                java.util.List<ProcessBuilder> pbs = java.util.Arrays.asList(pb1, pb2);
+                boolean leftIsBuiltin = leftArgs.isEmpty() ? false : isBuiltin(leftArgs.get(0));
+                boolean rightIsBuiltin = rightArgs.isEmpty() ? false : isBuiltin(rightArgs.get(0));
+
                 try {
-                    java.util.List<Process> processes = ProcessBuilder.startPipeline(pbs);
-                    for (Process p : processes) {
+                    if (!leftIsBuiltin && !rightIsBuiltin) {
+                        ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+                        ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+                        pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        java.util.List<ProcessBuilder> pbs = java.util.Arrays.asList(pb1, pb2);
+                        java.util.List<Process> processes = ProcessBuilder.startPipeline(pbs);
+                        for (Process p : processes) {
+                            p.waitFor();
+                        }
+                    } else if (leftIsBuiltin && !rightIsBuiltin) {
+                        ProcessBuilder pb = new ProcessBuilder(rightArgs);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        Process p = pb.start();
+                        java.io.PrintStream outPipe = new java.io.PrintStream(p.getOutputStream());
+                        executeBuiltin(leftArgs.get(0), leftArgs, outPipe, System.err);
+                        outPipe.close();
                         p.waitFor();
+                    } else if (!leftIsBuiltin && rightIsBuiltin) {
+                        ProcessBuilder pb = new ProcessBuilder(leftArgs);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+                        Process p = pb.start();
+                        executeBuiltin(rightArgs.get(0), rightArgs, System.out, System.err);
+                        p.waitFor();
+                    } else {
+                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                        executeBuiltin(leftArgs.get(0), leftArgs, new java.io.PrintStream(baos), System.err);
+                        executeBuiltin(rightArgs.get(0), rightArgs, System.out, System.err);
                     }
                 } catch (Exception e) {
                     System.out.println("Pipeline execution failed: " + e.getMessage());
@@ -436,56 +518,7 @@ public class Main {
             }
 
             try {
-                if (cmd.equals("echo")) {
-                    out.println(String.join(" ", argsList.subList(1, argsList.size())));
-                } else if (cmd.equals("exit")) {
-                    break;
-                } else if (cmd.equals("pwd")) {
-                    out.println(System.getProperty("user.dir"));
-                } else if (cmd.equals("cd")) {
-                    if (argsList.size() > 1) {
-                        String path = argsList.get(1);
-                        String resolvedPath = path.startsWith("~") ? System.getenv("HOME") + path.substring(1) : path;
-                        java.nio.file.Path newPath = java.nio.file.Path.of(System.getProperty("user.dir")).resolve(resolvedPath).normalize();
-                        if (java.nio.file.Files.exists(newPath) && java.nio.file.Files.isDirectory(newPath)) {
-                            System.setProperty("user.dir", newPath.toString());
-                        } else {
-                            err.println("cd: " + path + ": No such file or directory");
-                        }
-                    }
-                } else if (cmd.equals("type")) {
-                    if (argsList.size() > 1) {
-                        String target = argsList.get(1);
-                        if (target.equals("cd") || target.equals("echo") || target.equals("exit") || target.equals("pwd") || target.equals("type") || target.equals("complete") || target.equals("jobs")) {
-                            out.println(target + " is a shell builtin");
-                        } else {
-                            String exePath = getPath(target);
-                            if (exePath != null) {
-                                out.println(target + " is " + exePath);
-                            } else {
-                                err.println(target + ": not found");
-                            }
-                        }
-                    }
-                } else if (cmd.equals("complete")) {
-                    if (argsList.size() > 2 && argsList.get(1).equals("-p")) {
-                        String target = argsList.get(2);
-                        if (registeredCompletions.containsKey(target)) {
-                            out.println("complete -C '" + registeredCompletions.get(target) + "' " + target);
-                        } else {
-                            out.println("complete: " + target + ": no completion specification");
-                        }
-                    } else if (argsList.size() > 3 && argsList.get(1).equals("-C")) {
-                        String scriptPath = argsList.get(2);
-                        String target = argsList.get(3);
-                        registeredCompletions.put(target, scriptPath);
-                    } else if (argsList.size() > 2 && argsList.get(1).equals("-r")) {
-                        String target = argsList.get(2);
-                        registeredCompletions.remove(target);
-                    }
-                } else if (cmd.equals("jobs")) {
-                    reapJobs(out, false);
-                } else {
+                if (!executeBuiltin(cmd, argsList, out, err)) {
                     String exePath = getPath(cmd);
                     if (exePath != null) {
                         try {
